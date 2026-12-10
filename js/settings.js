@@ -6,6 +6,7 @@ import { normalizeText, prettyCity } from './text.js';
 import { availableProviders, providerUrl, sanitizeProviders } from './providers.js';
 import { getComuni } from './comuni.js';
 import { state } from './state.js';
+import { hasExternalConsent, showConsentBanner } from './consent.js';
 
 const emptyVotes = () => ({
   frame1: { count: 0, lastDate: null },
@@ -20,8 +21,27 @@ const frames = userProviders.map((key, i) => {
   const wrapper = iframe.closest('.frame-wrapper') || iframe.parentElement;
   const provider = availableProviders[key];
   iframe.title = provider.name;
-  return { id: `frame${i + 1}`, iframe, wrapper, provider, openLink: wrapper.querySelector('.open-btn') };
+  return { id: `frame${i + 1}`, iframe, wrapper, provider, openLink: wrapper.querySelector('.open-btn'), blocked: blockedNotice(provider) };
 });
+
+// Riquadro mostrato al posto del sito finché non c'è il consenso ai contenuti esterni
+function blockedNotice(provider) {
+  const box = el('div', 'frame-blocked');
+  box.hidden = true;
+  box.appendChild(el('p', 'frame-blocked-title', `${provider.name} non è stato caricato`));
+  box.appendChild(el('p', null, `Per mostrarlo qui serve il tuo consenso: ${provider.name} riceverebbe il tuo indirizzo IP e potrebbe usare cookie, anche di profilazione.`));
+
+  const actions = el('div', 'frame-blocked-actions');
+  const choose = el('button', 'btn btn-filled', 'Gestisci il consenso');
+  choose.type = 'button';
+  choose.addEventListener('click', showConsentBanner);
+  const open = el('a', 'btn btn-text', 'Apri in una nuova scheda');
+  open.target = '_blank';
+  open.rel = 'noopener noreferrer';
+  actions.append(choose, open);
+  box.appendChild(actions);
+  return box;
+}
 
 let favorites = loadJSON('favorites', ['bari', 'roma', 'napoli']);
 if (!Array.isArray(favorites)) favorites = ['bari', 'roma', 'napoli'];
@@ -55,9 +75,14 @@ const todayIso = () => new Date().toISOString().split('T')[0];
 
 export function updateFrames(city) {
   state.currentCity = city;
+  const allowed = hasExternalConsent();
   frames.forEach(f => {
     const url = providerUrl(f.provider, city);
-    f.iframe.src = url;
+    // Senza consenso l'iframe resta vuoto: nessuna richiesta parte verso il sito esterno
+    f.iframe.src = allowed ? url : 'about:blank';
+    f.iframe.hidden = !allowed;
+    f.blocked.hidden = allowed;
+    f.blocked.querySelector('a').href = url;
     if (f.openLink) {
       f.openLink.href = url;
       f.openLink.setAttribute('aria-label', `Apri ${f.provider.name} in una nuova scheda`);
@@ -376,6 +401,7 @@ function saveProviders() {
 // --- AVVIO ---
 
 export function initSettings() {
+  frames.forEach(f => f.wrapper.insertBefore(f.blocked, f.iframe.nextSibling));
   renderTabButtons();
   updateFrames(state.currentCity);
   $('cityInput').value = state.currentCity;
