@@ -1424,6 +1424,142 @@ body.voting-off .vote-btn {
   color: var(--md-primary);
 }
 
+/* ---------- AGENTE: POSIZIONE, ALBA/TRAMONTO, GRAFICO, PRECISIONE ---------- */
+
+.locate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-top: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.locate-btn .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.locate-btn[aria-pressed="true"] {
+  background: var(--md-secondary-container);
+  border-color: transparent;
+  color: var(--md-on-secondary-container);
+}
+
+.locate-btn:disabled {
+  opacity: 0.6;
+}
+
+.agent-sun {
+  margin-top: 6px !important;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.day-chart {
+  margin: 0 0 10px;
+  padding: 10px 10px 6px;
+  border-radius: 20px;
+  background: var(--md-surface-container-low);
+}
+
+.sheet .day-chart {
+  background: var(--md-surface-container);
+}
+
+.day-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.day-chart figcaption {
+  margin-top: 2px;
+  font-size: 0.68rem;
+  color: var(--md-on-surface-variant);
+  text-align: center;
+}
+
+.chart-band {
+  fill: var(--brand);
+  opacity: 0.28;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--md-primary);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-rain {
+  fill: #3a8fff;
+  opacity: 0.75;
+}
+
+.chart-axis {
+  stroke: var(--md-outline-variant);
+  stroke-width: 1;
+}
+
+.chart-now {
+  stroke: var(--md-on-surface-variant);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.chart-label {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--md-on-surface);
+}
+
+.chart-hour {
+  font-size: 10px;
+  fill: var(--md-on-surface-variant);
+}
+
+.accuracy-list {
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background: var(--md-surface-container-low);
+  padding: 6px 12px;
+}
+
+.sheet .accuracy-list {
+  background: var(--md-surface-container);
+}
+
+.accuracy-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 64px 58px 40px;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  font-size: 0.82rem;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.accuracy-head {
+  border-top: none;
+  color: var(--md-on-surface-variant);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+
+.accuracy-pos {
+  font-size: 1.1rem;
+  text-align: center;
+}
+
 /* ---------- PRIVACY: BANNER DEL CONSENSO E SITI NON CARICATI ---------- */
 
 /* Le regole con display non devono scavalcare l'attributo hidden */

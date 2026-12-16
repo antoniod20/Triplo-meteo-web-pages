@@ -148,7 +148,7 @@ test('la notte usa le ore 0-6 del giorno dopo', () => {
   const mattina = day.find(c => c.slot.name === 'Mattina');
   assert.equal(notte.verdict, 'wet');
   assert.equal(mattina.verdict, 'dry');
-  assert.match(daySummary(day, 'Domani', 'Barletta'), /pioggia probabile di notte/);
+  assert.match(daySummary(day, 'Domani', 'a Barletta'), /pioggia probabile di notte/);
 });
 
 test("la notte dell'ultimo giorno senza dati -> nessun dato, senza errori", () => {
@@ -159,7 +159,7 @@ test("la notte dell'ultimo giorno senza dati -> nessun dato, senza errori", () =
 
 test('daySummary segnala il vento forte e le temperature uguali', () => {
   const hourly = fakeHourly([D1, D2], (mi, d, h) => (h >= 12 && h < 18 ? { wind: 45, gust: 70 } : {}));
-  const text = daySummary(combineDay(hourly, D1), 'Domani', 'Barletta');
+  const text = daySummary(combineDay(hourly, D1), 'Domani', 'a Barletta');
   assert.match(text, /Attenzione: vento forte di pomeriggio/);
   assert.match(text, /Temperature intorno ai 15°/);
 });
@@ -180,4 +180,114 @@ test('dayOverview include la notte, come il dettaglio del giorno', () => {
   const hourly = fakeHourly([D1, D2], (mi, d, h) => (d === D2 && h < 6 ? { wind: 50, gust: 80 } : {}));
   const o = dayOverview(hourly, D1);
   assert.equal(o.wind.level.key, 'forte');
+});
+
+// --- Grafico, alba e tramonto ---
+
+import { hourlySeries, sunTimes } from '../js/weather.js';
+import {
+  modelDaySnapshot, recordPredictions, datesToVerify, applyObservations, computeAccuracy
+} from '../js/accuracy.js';
+
+test('hourlySeries: media, fascia tra i modelli e pioggia media per ora', () => {
+  const hourly = fakeHourly([D1], (mi, d, h) => ({ temp: 10 + mi, rain: h === 15 ? mi : 0 }));
+  const s = hourlySeries(hourly, D1);
+  assert.equal(s.length, 24);
+  assert.equal(s[15].hour, 15);
+  assert.equal(s[15].min, 10);
+  assert.equal(s[15].max, 14);
+  assert.equal(s[15].temp, 12);
+  assert.equal(s[15].rain, 2); // (0+1+2+3+4)/5
+});
+
+test('sunTimes prende il primo modello con il dato', () => {
+  const daily = { time: [D1], [`sunrise_${forecastModels[0].id}`]: [null], [`sunrise_${forecastModels[1].id}`]: [`${D1}T07:13`], [`sunset_${forecastModels[0].id}`]: [`${D1}T16:26`] };
+  assert.deepEqual(sunTimes(daily, D1), { sunrise: '07:13', sunset: '16:26' });
+  assert.equal(sunTimes(daily, D2), null);
+});
+
+// --- Chi ha azzeccato? ---
+
+test('modelDaySnapshot: massima, minima e pioggia del giorno per ogni modello', () => {
+  const hourly = fakeHourly([D1], (mi, d, h) => ({ temp: 5 + h, rain: h < 3 ? 0.5 : 0 }));
+  const snap = modelDaySnapshot(hourly, D1);
+  assert.deepEqual(snap[forecastModels[0].id], [28, 5, 1.5]);
+  assert.equal(Object.keys(snap).length, 5);
+});
+
+test('recordPredictions salva solo i giorni futuri e aggiorna con la previsione più recente', () => {
+  const today = '2026-11-19';
+  const hourly1 = fakeHourly(['2026-11-19', '2026-11-20'], () => ({ temp: 10 }));
+  let entry = recordPredictions({ label: 'X' }, hourly1, today);
+  assert.deepEqual(Object.keys(entry.preds), ['2026-11-20']);
+  assert.equal(entry.preds['2026-11-20'].m[forecastModels[0].id][0], 10);
+
+  const hourly2 = fakeHourly(['2026-11-20'], () => ({ temp: 12 }));
+  entry = recordPredictions(entry, hourly2, '2026-11-19');
+  assert.equal(entry.preds['2026-11-20'].m[forecastModels[0].id][0], 12);
+  assert.equal(entry.label, 'X');
+});
+
+test('datesToVerify aspetta il ritardo dei dati osservati', () => {
+  const entry = { preds: { '2026-11-10': {}, '2026-11-14': {}, '2026-11-20': {} }, results: {} };
+  assert.deepEqual(datesToVerify(entry, '2026-11-19'), ['2026-11-10']);
+  assert.deepEqual(datesToVerify(entry, '2026-11-20'), ['2026-11-10', '2026-11-14']);
+});
+
+test('computeAccuracy premia il modello più vicino al tempo osservato', () => {
+  const [a, b] = forecastModels;
+  let entry = {
+    preds: {
+      '2026-11-10': { madeOn: '2026-11-09', m: { [a.id]: [15, 8, 0], [b.id]: [19, 4, 6] } },
+      '2026-11-11': { madeOn: '2026-11-10', m: { [a.id]: [14, 9, 3], [b.id]: [14, 9, 0] } }
+    },
+    results: {}
+  };
+  entry = applyObservations(entry, { '2026-11-10': [15, 8, 0], '2026-11-11': [14, 9, 2.5] });
+  const acc = computeAccuracy(entry);
+  assert.equal(acc.days, 2);
+  assert.equal(acc.pending, 0);
+  assert.equal(acc.ranked[0].model.id, a.id);
+  assert.equal(acc.ranked[0].tempError, 0);
+  assert.equal(acc.ranked[0].rainRate, 1);
+  assert.equal(acc.ranked[1].tempError, 2); // giorno 1: (4+4)/2, giorno 2: 0 -> media 2
+  assert.equal(acc.ranked[1].rainRate, 0); // ha sbagliato la pioggia entrambi i giorni
+  assert.equal(acc.missing.length, 3); // gli altri modelli non avevano previsioni
+});
+
+test('applyObservations ignora dati osservati incompleti', () => {
+  const entry = { preds: { '2026-11-10': { m: {} } }, results: {} };
+  const next = applyObservations(entry, { '2026-11-10': [15, null, 0] });
+  assert.ok(next.preds['2026-11-10']);
+  assert.equal(Object.keys(next.results).length, 0);
+});
+
+test('daySummary usa minima e massima orarie quando le riceve', () => {
+  const hourly = fakeHourly([D1, D2], () => ({}));
+  assert.match(daySummary(combineDay(hourly, D1), 'Oggi', 'a Bari', { min: 7.6, max: 15.4 }), /Temperature tra 8° e 15°/);
+});
+
+test('computeAccuracy: chi ha pochi giorni di dati non può vincere', () => {
+  const [a, b] = forecastModels;
+  const results = {};
+  ['2026-11-01', '2026-11-02', '2026-11-03'].forEach((d, i) => {
+    results[d] = { obs: [15, 8, 0], m: { [a.id]: [16, 9, 0], ...(i < 2 ? { [b.id]: [15, 8, 0] } : {}) } };
+  });
+  const acc = computeAccuracy({ preds: {}, results });
+  assert.equal(acc.ranked[0].model.id, a.id); // 3 giorni, errore 1°
+  assert.equal(acc.ranked[1].model.id, b.id); // perfetto ma solo 2 giorni su 3
+  assert.equal(acc.ranked[1].fewData, true);
+  assert.equal(acc.ranked[0].rainHits, 3);
+});
+
+test('daySummary mette il luogo così come arriva', () => {
+  const hourly = fakeHourly([D1, D2], () => ({}));
+  assert.match(daySummary(combineDay(hourly, D1), 'Oggi', 'dove ti trovi'), /^Oggi dove ti trovi: giornata asciutta/);
+  assert.match(daySummary(combineDay(hourly, D1), 'Domani', 'a Bari'), /^Domani a Bari:/);
+});
+
+test('recordPredictions conserva la data dell\'ultima verifica', () => {
+  const hourly = fakeHourly(['2026-11-20'], () => ({}));
+  const entry = recordPredictions({ label: 'X', lastVerify: '2026-11-19', preds: {}, results: {} }, hourly, '2026-11-19');
+  assert.equal(entry.lastVerify, '2026-11-19');
 });

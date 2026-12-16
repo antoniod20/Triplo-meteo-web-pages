@@ -216,7 +216,9 @@ export function combineDay(hourly, date) {
   });
 }
 
-export function daySummary(combined, dayLabel, placeName) {
+// place: il luogo già con la preposizione ("a Barletta", "dove ti trovi")
+// range (facoltativo): minima e massima orarie del giorno, le stesse mostrate nel grafico e nella settimana
+export function daySummary(combined, dayLabel, place, range) {
   const name = c => c.slot.name.toLowerCase();
   const wetSlots = combined.filter(c => c.verdict === 'wet' || c.verdict === 'likely').map(name);
   const doubtSlots = combined.filter(c => c.verdict === 'uncertain').map(name);
@@ -241,10 +243,10 @@ export function daySummary(combined, dayLabel, placeName) {
   }
 
   const temps = withData.map(c => c.avgTemp);
-  const tMin = Math.round(Math.min(...temps));
-  const tMax = Math.round(Math.max(...temps));
+  const tMin = Math.round(range ? range.min : Math.min(...temps));
+  const tMax = Math.round(range ? range.max : Math.max(...temps));
   const tempText = tMin === tMax ? `Temperature intorno ai ${tMin}°` : `Temperature tra ${tMin}° e ${tMax}°`;
-  return `${dayLabel} a ${placeName}: ${text}. ${tempText}.${windText}`;
+  return `${dayLabel} ${place}: ${text}. ${tempText}.${windText}`;
 }
 
 // Minima e massima del giorno: per ogni ora la media dei modelli, poi gli estremi
@@ -281,4 +283,35 @@ export function dayOverview(hourly, date) {
     temps: dayTempRange(hourly, date),
     wind: windiest
   };
+}
+
+// Serie oraria per il grafico del giorno: media dei modelli, minimo e massimo tra i modelli, pioggia media
+export function hourlySeries(hourly, date) {
+  const series = [];
+  hourly.time.forEach((t, i) => {
+    if (t.slice(0, 10) !== date) return;
+    const temps = forecastModels.map(m => (hourly[`temperature_2m_${m.id}`] || [])[i]).filter(v => v != null);
+    if (!temps.length) return;
+    const rains = forecastModels.map(m => (hourly[`precipitation_${m.id}`] || [])[i]).filter(v => v != null);
+    series.push({
+      hour: parseInt(t.slice(11, 13), 10),
+      temp: mean(temps),
+      min: Math.min(...temps),
+      max: Math.max(...temps),
+      rain: rains.length ? mean(rains) : 0
+    });
+  });
+  return series;
+}
+
+// Alba e tramonto: arrivano per ogni modello ma sono uguali, si prende il primo disponibile ("07:13")
+export function sunTimes(daily, date) {
+  if (!daily || !daily.time) return null;
+  const i = daily.time.indexOf(date);
+  if (i < 0) return null;
+  const pick = name => forecastModels.map(m => (daily[`${name}_${m.id}`] || [])[i]).find(v => v) || daily[name]?.[i];
+  const sunrise = pick('sunrise');
+  const sunset = pick('sunset');
+  if (!sunrise || !sunset) return null;
+  return { sunrise: sunrise.slice(11, 16), sunset: sunset.slice(11, 16) };
 }

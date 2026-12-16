@@ -5,6 +5,7 @@ import { loadJSON, saveJSON } from './storage.js';
 import { normalizeText } from './text.js';
 import { getComuni } from './comuni.js';
 import { forecastModels, FORECAST_DAYS } from './weather.js';
+import { recordPredictions, datesToVerify, applyObservations } from './accuracy.js';
 
 const FRESH_MS = 30 * 60 * 1000; // entro 30 minuti la previsione non si riscarica
 const SAVED_PLACES = 3; // quante città tenere salvate per l'uso offline
@@ -80,6 +81,7 @@ export async function fetchModelForecast(place) {
     latitude: place.lat,
     longitude: place.lon,
     hourly: 'temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m',
+    daily: 'sunrise,sunset',
     models: forecastModels.map(m => m.id).join(','),
     timezone: 'Europe/Rome',
     forecast_days: String(FORECAST_DAYS)
@@ -96,4 +98,68 @@ export async function fetchModelForecast(place) {
     if (saved && saved.data && saved.data.hourly) return { ...saved, offline: true };
     throw error;
   }
+}
+
+// --- CHI HA AZZECCATO? ---
+// Le previsioni di ogni luogo restano salvate sul dispositivo e vengono confrontate con i dati
+// osservati (rianalisi ERA5 di Open-Meteo), disponibili con qualche giorno di ritardo.
+
+export function placeKey(place) {
+  return `${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+}
+
+export function getAccuracyEntry(place) {
+  return loadJSON('accuracy', {})[placeKey(place)] || null;
+}
+
+function saveAccuracyEntry(place, entry) {
+  const all = loadJSON('accuracy', {});
+  all[placeKey(place)] = entry;
+  // Al massimo 5 luoghi, per non occupare troppo spazio
+  const keys = Object.keys(all);
+  keys.slice(0, Math.max(0, keys.length - 5)).forEach(k => delete all[k]);
+  saveJSON('accuracy', all);
+}
+
+async function fetchObserved(place, start, end) {
+  const url = 'https://archive-api.open-meteo.com/v1/archive?' + new URLSearchParams({
+    latitude: place.lat,
+    longitude: place.lon,
+    start_date: start,
+    end_date: end,
+    daily: 'temperature_2m_max,temperature_2m_min,precipitation_sum',
+    models: 'era5',
+    timezone: 'Europe/Rome'
+  });
+  const data = await fetchJSON(url);
+  const observed = {};
+  (data.daily?.time || []).forEach((d, i) => {
+    observed[d] = [data.daily.temperature_2m_max[i], data.daily.temperature_2m_min[i], data.daily.precipitation_sum[i]];
+  });
+  return observed;
+}
+
+// Salva le previsioni appena scaricate e, se ci sono giorni maturi, li verifica (una volta al giorno)
+export async function updateAccuracy(place, hourly, today) {
+  let entry = recordPredictions(getAccuracyEntry(place), hourly, today);
+  entry.label = place.label;
+
+  const toVerify = datesToVerify(entry, today);
+  if (toVerify.length && entry.lastVerify !== today) {
+    try {
+      const observed = await fetchObserved(place, toVerify[0], toVerify[toVerify.length - 1]);
+      entry = applyObservations(entry, observed);
+      entry.lastVerify = today;
+    } catch (e) {
+      // Nessun problema: si riprova alla prossima apertura dell'agente
+    }
+  }
+  saveAccuracyEntry(place, entry);
+  return entry;
+}
+
+// Coordinate arrotondate a circa 1 km: bastano per il meteo e proteggono la posizione esatta
+export function roundedPosition(coords) {
+  const r = v => Math.round(v * 100) / 100;
+  return { lat: r(coords.latitude), lon: r(coords.longitude) };
 }

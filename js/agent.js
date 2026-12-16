@@ -5,16 +5,18 @@
 import { $, el, svgIcon, openModal, closeModal, closeOnBackdrop } from './dom.js';
 import { prettyCity, capitalize } from './text.js';
 import { state } from './state.js';
-import { geocodeCity, fetchModelForecast } from './forecast-api.js';
+import { geocodeCity, fetchModelForecast, updateAccuracy, getAccuracyEntry, roundedPosition } from './forecast-api.js';
+import { computeAccuracy, OBSERVATION_DELAY_DAYS } from './accuracy.js';
 import { getAgentStartDay } from './settings.js';
 import {
   forecastModels, weatherCategories, verdictBadges, AGENT_DAYS,
-  combineDay, daySummary, dayOverview, formatMm
+  combineDay, daySummary, dayOverview, formatMm, hourlySeries, sunTimes, dayTempRange
 } from './weather.js';
 
 let selectedDate = null;
-let view = 'day'; // 'day' oppure 'week'
+let view = 'day'; // 'day', 'week' oppure 'accuracy'
 let agentRun = 0;
+let position = null; // { lat, lon } quando si usa la posizione del dispositivo al posto della città
 
 const TZ = 'Europe/Rome';
 
@@ -102,9 +104,57 @@ function selectDay(index) {
 
 function setView(next) {
   view = next;
-  $('agentModal').classList.toggle('week-view', view === 'week');
+  // In settimana e precisione non servono i giorni in alto né lo swipe
+  $('agentModal').classList.toggle('week-view', view !== 'day');
   $('agentViewDay').setAttribute('aria-pressed', String(view === 'day'));
   $('agentViewWeek').setAttribute('aria-pressed', String(view === 'week'));
+  $('agentViewAccuracy').setAttribute('aria-pressed', String(view === 'accuracy'));
+}
+
+// --- POSIZIONE DEL DISPOSITIVO ---
+
+function updateLocateButton() {
+  const btn = $('agentLocateBtn');
+  btn.querySelector('span').textContent = position ? `Torna a ${prettyCity(state.currentCity)}` : 'Usa la mia posizione';
+  btn.setAttribute('aria-pressed', String(Boolean(position)));
+}
+
+function toggleLocation() {
+  if (position) {
+    position = null;
+    updateLocateButton();
+    runAgent();
+    return;
+  }
+  if (!navigator.geolocation) {
+    showAgentError('Questo browser non permette di usare la posizione.');
+    return;
+  }
+  const btn = $('agentLocateBtn');
+  btn.disabled = true;
+  btn.querySelector('span').textContent = 'Cerco la posizione…';
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      btn.disabled = false;
+      position = roundedPosition(pos.coords);
+      updateLocateButton();
+      runAgent();
+    },
+    err => {
+      btn.disabled = false;
+      updateLocateButton();
+      showAgentError(err.code === err.PERMISSION_DENIED
+        ? 'Permesso per la posizione negato. Puoi riattivarlo dalle impostazioni del browser.'
+        : 'Non riesco a trovare la posizione. Riprova tra poco.');
+    },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 10 * 60 * 1000 }
+  );
+}
+
+function showAgentError(text) {
+  const result = $('agentResult');
+  result.innerHTML = '';
+  result.appendChild(el('p', 'agent-error', text));
 }
 
 // --- VISTA GIORNO ---
@@ -222,21 +272,140 @@ function agentAvatar() {
   return span;
 }
 
-function renderDayView(result, hourly) {
-  const combined = combineDay(hourly, selectedDate);
+function renderDayView(result, data, placePhrase) {
+  const combined = combineDay(data.hourly, selectedDate);
   const chip = document.querySelector(`.day-chip[data-date="${selectedDate}"]`);
   const dayLabel = capitalize(chip ? chip.dataset.label : selectedDate);
   const isToday = selectedDate === localDateString(new Date());
 
   const summary = el('div', 'agent-summary');
-  summary.append(agentAvatar(), el('p', null, daySummary(combined, dayLabel, prettyCity(state.currentCity))));
+  const text = el('div');
+  text.appendChild(el('p', null, daySummary(combined, dayLabel, placePhrase, dayTempRange(data.hourly, selectedDate))));
+  const sun = sunTimes(data.daily, selectedDate);
+  if (sun) text.appendChild(el('p', 'agent-sun', `🌅 Alba ${sun.sunrise} · 🌇 Tramonto ${sun.sunset}`));
+  summary.append(agentAvatar(), text);
   result.appendChild(summary);
+
+  const series = hourlySeries(data.hourly, selectedDate);
+  if (series.length >= 6) result.appendChild(renderDayChart(series, isToday ? currentHour() : null));
   combined.forEach(c => result.appendChild(renderSlotCard(c, isToday)));
+}
+
+// --- GRAFICO ORA PER ORA ---
+// Linea: temperatura media dei modelli. Area: da quello più freddo a quello più caldo (più è larga, più sono in disaccordo).
+// Barre: pioggia media prevista in ogni ora.
+
+function svg(tag, attrs) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+  return node;
+}
+
+function renderDayChart(series, nowHour) {
+  const W = 320, H = 132, left = 8, right = 8, top = 18, tempBottom = 86, rainTop = 92, rainBottom = 112;
+  const x = h => left + (h / 23) * (W - left - right);
+  const lo = Math.min(...series.map(p => p.min)) - 1;
+  const hi = Math.max(...series.map(p => p.max)) + 1;
+  const y = t => tempBottom - ((t - lo) / (hi - lo)) * (tempBottom - top);
+  const maxRain = Math.max(2, ...series.map(p => p.rain));
+
+  const box = el('figure', 'day-chart');
+  const chart = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' });
+  chart.setAttribute('aria-label', 'Grafico della temperatura e della pioggia ora per ora');
+
+  // Pioggia
+  series.forEach(p => {
+    if (p.rain < 0.05) return;
+    const h = Math.max(2, (p.rain / maxRain) * (rainBottom - rainTop));
+    chart.appendChild(svg('rect', { class: 'chart-rain', x: x(p.hour) - 4, y: rainBottom - h, width: 8, height: h, rx: 2 }));
+  });
+  chart.appendChild(svg('line', { class: 'chart-axis', x1: left, x2: W - right, y1: rainBottom, y2: rainBottom }));
+
+  // Fascia di disaccordo e linea media
+  const band = series.map(p => `${x(p.hour)},${y(p.max)}`).concat(series.slice().reverse().map(p => `${x(p.hour)},${y(p.min)}`));
+  chart.appendChild(svg('polygon', { class: 'chart-band', points: band.join(' ') }));
+  chart.appendChild(svg('polyline', { class: 'chart-line', points: series.map(p => `${x(p.hour)},${y(p.temp)}`).join(' ') }));
+
+  // Ora attuale
+  if (nowHour != null) {
+    chart.appendChild(svg('line', { class: 'chart-now', x1: x(nowHour), x2: x(nowHour), y1: top - 6, y2: rainBottom }));
+  }
+
+  // Massima e minima
+  const hottest = series.reduce((a, b) => (b.temp > a.temp ? b : a));
+  const coldest = series.reduce((a, b) => (b.temp < a.temp ? b : a));
+  const label = (p, dy, cls) => {
+    const t = svg('text', { class: `chart-label ${cls}`, x: Math.min(W - 16, Math.max(14, x(p.hour))), y: y(p.temp) + dy, 'text-anchor': 'middle' });
+    t.textContent = `${Math.round(p.temp)}°`;
+    chart.appendChild(t);
+  };
+  label(hottest, -8, 'chart-hot');
+  label(coldest, 15, 'chart-cold');
+
+  // Ore
+  [0, 6, 12, 18, 23].forEach(h => {
+    const t = svg('text', { class: 'chart-hour', x: x(h), y: H - 4, 'text-anchor': h === 0 ? 'start' : h === 23 ? 'end' : 'middle' });
+    t.textContent = h === 23 ? '24' : String(h);
+    chart.appendChild(t);
+  });
+
+  box.appendChild(chart);
+  box.appendChild(el('figcaption', null, 'Linea: media dei modelli · area: da quello più freddo al più caldo · barre: pioggia'));
+  return box;
+}
+
+// --- VISTA PRECISIONE: CHI HA AZZECCATO? ---
+
+function renderAccuracyView(result, entry, placeName, placePhrase) {
+  const acc = computeAccuracy(entry);
+  const intro = el('div', 'agent-summary');
+  const text = el('p');
+  if (!acc.days) {
+    text.textContent = `Sto raccogliendo le previsioni per ${placeName}. Le confronto con il tempo che c'è stato davvero, ` +
+      `ma i dati verificati arrivano con circa ${OBSERVATION_DELAY_DAYS} giorni di ritardo: i primi risultati compariranno ` +
+      `tra circa una settimana, se apri l'agente ogni tanto.`;
+  } else {
+    const best = acc.ranked[0];
+    text.textContent = `Su ${acc.days} ${acc.days === 1 ? 'giorno verificato' : 'giorni verificati'} ${placePhrase}, ` +
+      `il modello più preciso è ${best.model.name}: sbaglia le temperature in media di ${best.tempError.toFixed(1).replace('.', ',')}° ` +
+      `e ha capito se avrebbe piovuto in ${best.rainHits} ${best.rainHits === 1 ? 'giorno' : 'giorni'} su ${best.days}.`;
+  }
+  intro.append(agentAvatar(), text);
+  result.appendChild(intro);
+
+  if (acc.ranked.length) {
+    const list = el('div', 'accuracy-list');
+    const head = el('div', 'accuracy-row accuracy-head');
+    ['', 'Modello', 'Errore temp.', 'Pioggia ok', 'Giorni'].forEach(h => head.appendChild(el('span', null, h)));
+    list.appendChild(head);
+    acc.ranked.forEach((r, i) => {
+      const row = el('div', 'accuracy-row');
+      const name = el('span', 'model-name');
+      name.append(el('strong', null, r.model.name), el('small', null, r.fewData ? 'pochi dati' : r.model.origin));
+      row.append(
+        el('span', 'accuracy-pos', r.fewData ? '–' : (['🥇', '🥈', '🥉'][i] || `${i + 1}°`)),
+        name,
+        el('span', null, `±${r.tempError.toFixed(1).replace('.', ',')}°`),
+        el('span', null, `${Math.round(r.rainRate * 100)}%`),
+        el('span', null, String(r.days))
+      );
+      list.appendChild(row);
+    });
+    result.appendChild(list);
+  }
+
+  const notes = [];
+  if (acc.pending) notes.push(`Previsioni in attesa di verifica: ${acc.pending} ${acc.pending === 1 ? 'giorno' : 'giorni'}.`);
+  notes.push('Si confronta l\'ultima previsione fatta prima di ogni giorno con massima, minima e pioggia misurate (rianalisi ERA5). ' +
+    'La classifica conta l\'errore medio sulle temperature e i giorni in cui il modello ha capito se avrebbe piovuto (da 1 mm in su). ' +
+    'I dati restano solo su questo dispositivo.');
+  notes.forEach(n => result.appendChild(el('p', 'week-note', n)));
 }
 
 // --- VISTA SETTIMANA ---
 
-function renderWeekView(result, hourly) {
+function renderWeekView(result, data) {
+  const hourly = data.hourly;
   const list = el('div', 'week-list');
   agentDays().forEach((d, i) => {
     const o = dayOverview(hourly, d.date);
@@ -280,7 +449,9 @@ async function runAgent() {
   }, 150);
 
   try {
-    const place = await geocodeCity(state.currentCity);
+    const place = position
+      ? { lat: position.lat, lon: position.lon, label: 'La tua posizione' }
+      : await geocodeCity(state.currentCity);
     if (runId !== agentRun) return;
     if (!place) {
       clearTimeout(loadingTimer);
@@ -296,9 +467,22 @@ async function runAgent() {
     clearTimeout(loadingTimer);
     setUpdated(forecast.time, forecast.offline);
 
+    const placeName = position ? 'la tua posizione' : prettyCity(state.currentCity);
+    const placePhrase = position ? 'dove ti trovi' : `a ${placeName}`;
+    const today = localDateString(new Date());
+    // Le previsioni nuove si salvano per il confronto; la vista precisione aspetta anche la verifica
+    const accuracy = forecast.offline ? Promise.resolve(getAccuracyEntry(place)) : updateAccuracy(place, forecast.data.hourly, today);
+
+    if (view === 'accuracy') {
+      const entry = await accuracy;
+      if (runId !== agentRun) return;
+      result.innerHTML = '';
+      renderAccuracyView(result, entry, placeName, placePhrase);
+      return;
+    }
     result.innerHTML = '';
-    if (view === 'week') renderWeekView(result, forecast.data.hourly);
-    else renderDayView(result, forecast.data.hourly);
+    if (view === 'week') renderWeekView(result, forecast.data);
+    else renderDayView(result, forecast.data, placePhrase);
   } catch (e) {
     clearTimeout(loadingTimer);
     if (runId !== agentRun) return;
@@ -373,7 +557,8 @@ export function initAgent() {
     const days = agentDays().map(d => d.date);
     selectedDate = getAgentStartDay() === 'tomorrow' ? days[1] : days[0];
     setView('day');
-    setAgentCity(prettyCity(state.currentCity));
+    setAgentCity(position ? 'La tua posizione' : prettyCity(state.currentCity));
+    updateLocateButton();
     setUpdated(null);
     $('agentResult').innerHTML = '';
     renderAgentDays();
@@ -391,6 +576,12 @@ export function initAgent() {
     setView('week');
     runAgent();
   });
+  $('agentViewAccuracy').addEventListener('click', () => {
+    if (view === 'accuracy') return;
+    setView('accuracy');
+    runAgent();
+  });
+  $('agentLocateBtn').addEventListener('click', toggleLocation);
 
   $('closeAgentBtn').addEventListener('click', () => closeModal($('agentModal')));
   closeOnBackdrop($('agentModal'));

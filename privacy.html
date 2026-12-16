@@ -17,7 +17,7 @@
     <a class="policy-back" href="./">← Torna a Tripolemme</a>
 
     <h1>Informativa privacy e cookie</h1>
-    <p class="policy-updated">Ultimo aggiornamento: 10 dicembre 2026</p>
+    <p class="policy-updated">Ultimo aggiornamento: 16 dicembre 2026</p>
 
     <p>Questa informativa spiega quali dati vengono trattati quando usi Tripolemme, ai sensi dell'art. 13 del
       Regolamento (UE) 2016/679 (GDPR) e dell'art. 122 del Codice privacy (D.lgs. 196/2003).</p>
@@ -65,6 +65,11 @@
         <td>Coordinate delle città cercate e ultime previsioni scaricate, per l'uso offline</td>
       </tr>
       <tr>
+        <td><code>accuracy</code></td>
+        <td>Previsioni dei modelli e dati osservati dei giorni passati, per la classifica "Precisione" (ultimi 5 luoghi,
+          massimo 90 giorni)</td>
+      </tr>
+      <tr>
         <td><code>privacyConsent</code></td>
         <td>La tua scelta sui contenuti esterni e la data in cui l'hai fatta</td>
       </tr>
@@ -92,12 +97,19 @@
     <h2>5. Previsione combinata (pulsante dell'agente)</h2>
     <p>Quando apri la previsione combinata, il tuo browser chiede i dati meteo al servizio
       <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>, inviando il nome della
-      città scelta e, come ogni collegamento internet, il tuo indirizzo IP. Open-Meteo non installa cookie. La richiesta
-      parte solo quando usi questa funzione, perché è necessaria per fornirtela (base giuridica: art. 6.1.b e 6.1.f
-      GDPR). Condizioni del servizio: <a href="https://open-meteo.com/en/terms" target="_blank"
-        rel="noopener noreferrer">open-meteo.com/en/terms</a>.</p>
+      città scelta (oppure le coordinate, se usi la tua posizione) e, come ogni collegamento internet, il tuo indirizzo IP.
+      Per la classifica "Precisione" il browser chiede a Open-Meteo anche i dati meteo osservati dei giorni passati per la
+      stessa località. Open-Meteo non installa cookie. Le richieste partono solo quando usi questa funzione, perché sono
+      necessarie per fornirtela (base giuridica: art. 6.1.b e 6.1.f GDPR). Condizioni del servizio:
+      <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">open-meteo.com/en/terms</a>.</p>
 
-    <h2>6. Hosting</h2>
+    <h2>6. Posizione del dispositivo (solo se la usi)</h2>
+    <p>Nella previsione combinata puoi premere "Usa la mia posizione". Il browser ti chiede il permesso: senza il tuo
+      consenso la posizione non viene letta. Le coordinate vengono arrotondate a circa 1 km, usate solo per chiedere le
+      previsioni a Open-Meteo e salvate sul tuo dispositivo insieme alle previsioni per l'uso offline; non vengono inviate
+      al titolare (base giuridica: consenso, art. 6.1.a GDPR). Puoi revocare il permesso dalle impostazioni del browser.</p>
+
+    <h2>7. Hosting</h2>
     <p>Il sito è ospitato su GitHub Pages, servizio di GitHub, Inc. (Stati Uniti). Per erogare le pagine e per
       ragioni di sicurezza, GitHub tratta il tuo indirizzo IP e registra dati tecnici di accesso. Il trasferimento dei
       dati verso gli Stati Uniti avviene secondo le garanzie indicate da GitHub nella sua
@@ -105,10 +117,10 @@
         rel="noopener noreferrer">informativa privacy</a> (base giuridica: legittimo interesse a rendere disponibile e
       sicuro il sito, art. 6.1.f GDPR). Il titolare non ha accesso a questi dati.</p>
 
-    <h2>7. Conservazione</h2>
+    <h2>8. Conservazione</h2>
     <p>I dati sul tuo dispositivo restano finché non li cancelli. Il titolare non conserva dati degli utenti.</p>
 
-    <h2>8. I tuoi diritti</h2>
+    <h2>9. I tuoi diritti</h2>
     <p>Puoi chiedere al titolare l'accesso, la rettifica, la cancellazione, la limitazione del trattamento e la
       portabilità dei dati, opporti al trattamento e revocare il consenso in qualsiasi momento (artt. 15-22 GDPR),
       tramite il contatto indicato al punto 1. Puoi anche presentare reclamo al Garante per la protezione dei dati

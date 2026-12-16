@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; worker-src 'self'; frame-src https://www.3bmeteo.com https://www.google.com https://www.ilmeteo.it https://www.meteoeradar.it https://www.meteogiuliacci.it https://www.meteoam.it; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://archive-api.open-meteo.com; worker-src 'self'; frame-src https://www.3bmeteo.com https://www.google.com https://www.ilmeteo.it https://www.meteoeradar.it https://www.meteogiuliacci.it https://www.meteoam.it; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Tripolemme</title>
@@ -75,6 +75,9 @@
     </symbol>
     <symbol id="i-policy" viewBox="0 0 24 24">
       <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
+    </symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24">
+      <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z" />
     </symbol>
     <symbol id="i-expand" viewBox="0 0 24 24">
       <path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z" />
@@ -247,6 +250,10 @@
           <h2 id="agentTitle">Previsione combinata</h2>
           <p id="agentCity" class="agent-city"></p>
           <p id="agentUpdated" class="agent-updated" role="status"></p>
+          <button type="button" id="agentLocateBtn" class="locate-btn" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-locate" /></svg>
+            <span>Usa la mia posizione</span>
+          </button>
         </div>
         <button type="button" class="icon-btn" id="closeAgentBtn" aria-label="Chiudi">
           <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg>
@@ -256,6 +263,7 @@
       <div class="view-toggle" role="group" aria-label="Tipo di vista">
         <button type="button" id="agentViewDay" aria-pressed="true">Giorno</button>
         <button type="button" id="agentViewWeek" aria-pressed="false">Settimana</button>
+        <button type="button" id="agentViewAccuracy" aria-pressed="false">Precisione</button>
       </div>
 
       <div id="agentDays" class="agent-days" role="group" aria-label="Scegli il giorno"></div>

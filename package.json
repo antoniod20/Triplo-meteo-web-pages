@@ -1,0 +1,12 @@
+{
+  "name": "tripolemme",
+  "private": true,
+  "description": "Tre siti meteo in un'unica pagina, con la previsione combinata dei modelli.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
