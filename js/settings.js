@@ -193,6 +193,8 @@ function showSuggestions() {
 
   list.hidden = false;
   input.setAttribute('aria-expanded', 'true');
+  // Con la tastiera aperta lo spazio è poco: porta la lista in vista dentro il pannello
+  list.scrollIntoView({ block: 'nearest' });
 }
 
 function highlightSuggestion(index) {

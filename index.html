@@ -169,7 +169,6 @@
       <section class="sheet-section">
         <label class="section-title" for="cityInput">Città</label>
         <div class="input-group">
-          <ul id="citySuggestions" class="suggestions" role="listbox" aria-label="Comuni suggeriti" hidden></ul>
           <div class="text-field">
             <svg class="icon" aria-hidden="true"><use href="#i-search" /></svg>
             <input type="text" id="cityInput" role="combobox" aria-autocomplete="list" aria-expanded="false"
@@ -177,6 +176,7 @@
           </div>
           <button id="saveCity" type="button" class="btn btn-filled">Mostra</button>
         </div>
+        <ul id="citySuggestions" class="suggestions" role="listbox" aria-label="Comuni suggeriti" hidden></ul>
         <span class="section-subtitle">Preferiti</span>
         <div id="favoritesContainer" class="chip-set"></div>
       </section>

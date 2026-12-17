@@ -600,16 +600,12 @@ body.voting-off .vote-btn {
   padding: 0 20px;
 }
 
-/* La lista si apre sopra il campo: sotto, su mobile, c'è la tastiera */
+/* La lista sta sotto il campo, nel flusso del pannello: così non viene mai tagliata */
 .suggestions {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 6px);
-  margin: 0;
+  margin: 6px 0 0;
   padding: 8px 0;
   list-style: none;
-  max-height: 280px;
+  max-height: min(280px, 40dvh);
   overflow-y: auto;
   background: var(--md-surface-container);
   color: var(--md-on-surface);
