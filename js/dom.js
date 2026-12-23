@@ -14,6 +14,8 @@ export function svgIcon(id, size) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'icon');
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
   svg.setAttribute('aria-hidden', 'true');
   if (size) {
     svg.style.width = `${size}px`;
@@ -35,6 +37,7 @@ export function isOpen(modal) {
 
 export function openModal(modal) {
   lastFocused = document.activeElement;
+  modal.hidden = false;
   modal.style.display = 'flex';
   const first = modal.querySelector('button, input, select, a[href]');
   if (first) first.focus();
@@ -43,6 +46,7 @@ export function openModal(modal) {
 export function closeModal(modal) {
   if (!isOpen(modal)) return;
   modal.style.display = 'none';
+  modal.hidden = true;
   if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
 }
 
