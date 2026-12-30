@@ -2,7 +2,8 @@
 
 import { $, isOpen, closeModal, setupSheetDrag } from './dom.js';
 import { initSettings, isFullView, toggleFullView, updateFrames } from './settings.js';
-import { initConsent, onConsentChange, showConsentBanner } from './consent.js';
+import { initConsent, onConsentChange, showConsentBanner, hasStatsConsent } from './consent.js';
+import { countVisit } from './analytics.js';
 import { state } from './state.js';
 import { initAgent } from './agent.js';
 
@@ -11,7 +12,12 @@ initAgent();
 initConsent();
 
 // Accettando o rifiutando, i siti meteo si caricano o si scaricano subito
-onConsentChange(() => updateFrames(state.currentCity));
+onConsentChange((now, before) => {
+  if (now.external !== before.external) updateFrames(state.currentCity);
+  if (now.stats) countVisit();
+});
+if (hasStatsConsent()) countVisit();
+
 $('privacySettingsBtn').addEventListener('click', () => {
   closeModal($('modal'));
   showConsentBanner();

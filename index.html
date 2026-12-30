@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://archive-api.open-meteo.com; worker-src 'self'; frame-src https://www.3bmeteo.com https://www.google.com https://www.ilmeteo.it https://www.meteoeradar.it https://www.meteogiuliacci.it https://www.meteoam.it; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://archive-api.open-meteo.com https://triplom.goatcounter.com; worker-src 'self'; frame-src https://www.3bmeteo.com https://www.google.com https://www.ilmeteo.it https://www.meteoeradar.it https://www.meteogiuliacci.it https://www.meteoam.it; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Tripolemme</title>
@@ -311,27 +311,41 @@
     </div>
   </div>
 
-  <!-- BANNER CONSENSO: Accetta e Rifiuta hanno la stessa evidenza, la X equivale a rifiutare -->
+  <!-- BANNER CONSENSO: Accetta e Rifiuta hanno la stessa evidenza, la X non concede nulla di nuovo -->
   <div id="consentBanner" class="consent-banner" role="dialog" aria-labelledby="consentTitle"
     aria-describedby="consentText" hidden>
     <header class="dialog-header">
-      <h2 id="consentTitle">Privacy e contenuti esterni</h2>
-      <button type="button" class="icon-btn" id="consentClose" aria-label="Chiudi: rifiuta i contenuti esterni">
+      <h2 id="consentTitle">La tua privacy</h2>
+      <button type="button" class="icon-btn" id="consentClose" aria-label="Chiudi senza dare nuovi consensi">
         <svg class="icon" width="24" height="24" aria-hidden="true"><use href="#i-close" /></svg>
       </button>
     </header>
     <div id="consentText">
-      <p>Tripolemme <strong>non usa cookie propri</strong> né strumenti di tracciamento. Le tue preferenze
-        (città, fonti, voti) restano salvate solo sul tuo dispositivo.</p>
-      <p>Per mostrarti le previsioni, il sito incorpora le pagine di siti meteo esterni (3BMeteo, Google, IlMeteo
-        e gli altri che scegli). Se le carichi, il tuo browser invia a quei siti il tuo <strong>indirizzo IP</strong>
-        e loro possono installare <strong>cookie, anche di profilazione</strong>, secondo le proprie informative.</p>
-      <p>Se rifiuti, i siti non vengono caricati e puoi aprirli in una nuova scheda. Puoi cambiare idea quando vuoi da
+      <p>Tripolemme <strong>non usa cookie propri</strong>. Le tue preferenze (città, fonti, voti) restano solo sul tuo
+        dispositivo. Ti chiediamo il consenso per due cose:</p>
+      <p><strong>Siti meteo esterni</strong> (3BMeteo, Google, IlMeteo e gli altri che scegli): se li carichi, ricevono
+        il tuo <strong>indirizzo IP</strong> e possono installare <strong>cookie, anche di profilazione</strong>.</p>
+      <p><strong>Statistiche delle visite</strong>: per sapere quante persone usano il sito, con GoatCounter, senza
+        cookie e senza profilazione.</p>
+      <p>Se rifiuti, puoi comunque aprire i siti in una nuova scheda. Puoi cambiare idea quando vuoi da
         Impostazioni → Privacy e cookie. <a href="privacy.html">Leggi l'informativa</a>.</p>
     </div>
     <div class="consent-actions">
       <button type="button" id="consentReject" class="btn btn-consent">Rifiuta</button>
       <button type="button" id="consentAccept" class="btn btn-consent">Accetta</button>
+    </div>
+    <button type="button" id="consentCustomize" class="btn btn-consent consent-wide" aria-expanded="false"
+      aria-controls="consentOptions">Personalizza</button>
+    <div id="consentOptions" class="consent-options" hidden>
+      <div class="toggle-container">
+        <label for="consentExternal" class="toggle-label">Siti meteo esterni</label>
+        <span class="switch"><input type="checkbox" id="consentExternal"><span class="slider"></span></span>
+      </div>
+      <div class="toggle-container">
+        <label for="consentStats" class="toggle-label">Statistiche delle visite</label>
+        <span class="switch"><input type="checkbox" id="consentStats"><span class="slider"></span></span>
+      </div>
+      <button type="button" id="consentSave" class="btn btn-consent consent-wide">Salva le scelte</button>
     </div>
   </div>
 

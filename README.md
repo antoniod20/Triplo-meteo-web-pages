@@ -17,7 +17,7 @@ Sito: <https://antoniod20.github.io/Triplo-meteo-web-pages/>
 
 ## Privacy
 
-Il sito non usa cookie propri, né analytics, né font o script di terzi. I siti meteo esterni si caricano solo dopo il consenso dato nel banner. Le preferenze restano nel browser di chi usa il sito. I dettagli sono in [privacy.html](privacy.html).
+Il sito non usa cookie propri, né font o script di terzi. I siti meteo esterni si caricano, e le visite si contano (con GoatCounter, senza cookie), solo dopo il consenso dato nel banner. Le preferenze restano nel browser di chi usa il sito. I dettagli sono in [privacy.html](privacy.html).
 
 ## Struttura
 
@@ -36,6 +36,7 @@ js/
   providers.js        siti meteo e formato del nome della città         (testata)
   forecast-api.js     chiamate a Open-Meteo e dati salvati
   consent.js          banner del consenso
+  analytics.js        conteggio delle visite (GoatCounter)
   dom.js, text.js, storage.js, state.js, comuni.js   utilità
 tests/                test della logica
 ```

@@ -1,5 +1,5 @@
 // Cambia la versione a ogni rilascio: la cache vecchia viene cancellata in automatico
-const CACHE_VERSION = 'meteo-cache-v16';
+const CACHE_VERSION = 'meteo-cache-v17';
 
 const APP_SHELL = [
   './',
@@ -8,6 +8,7 @@ const APP_SHELL = [
   './style.css',
   './js/main.js',
   './js/consent.js',
+  './js/analytics.js',
   './js/settings.js',
   './js/agent.js',
   './js/accuracy.js',

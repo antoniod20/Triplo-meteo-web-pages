@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { buildCountUrl } from '../js/analytics.js';
+import { parseConsent } from '../js/consent.js';
 import { normalizeText, prettyCity, joinList } from '../js/text.js';
 import { availableProviders, formatCity, providerUrl, sanitizeProviders } from '../js/providers.js';
 import {
@@ -290,4 +292,24 @@ test('recordPredictions conserva la data dell\'ultima verifica', () => {
   const hourly = fakeHourly(['2026-11-20'], () => ({}));
   const entry = recordPredictions({ label: 'X', lastVerify: '2026-11-19', preds: {}, results: {} }, hourly, '2026-11-19');
   assert.equal(entry.lastVerify, '2026-11-19');
+});
+
+test('parseConsent: la scelta vecchia vale per i siti esterni ma non per le statistiche', () => {
+  assert.deepEqual(parseConsent(null), { external: false, stats: false, complete: false });
+  assert.deepEqual(parseConsent({ v: 1, external: true }), { external: true, stats: false, complete: false });
+  assert.deepEqual(parseConsent({ v: 2, external: false, stats: true }), { external: false, stats: true, complete: true });
+  assert.equal(parseConsent({ v: 2, external: true }).stats, false);
+});
+
+test('buildCountUrl non invia città, percorso di provenienza o campagne non valide', () => {
+  const q = opts => new URL(buildCountUrl(opts)).searchParams;
+  const a = q({ search: '?citta=roma&utm_campaign=tiktok', referrer: 'https://www.tiktok.com/@utente?x=1', width: 390 });
+  assert.equal(a.get('p'), '/');
+  assert.equal(a.get('q'), 'utm_campaign=tiktok');
+  assert.equal(a.get('r'), 'https://www.tiktok.com');
+  assert.equal(a.get('s'), '390');
+  assert.ok(!a.toString().includes('roma') && !a.toString().includes('utente'));
+  const b = q({ search: '?utm_campaign=%3Cscript%3E', referrer: 'https://antoniod20.github.io/x' });
+  assert.equal(b.get('q'), null);
+  assert.equal(b.get('r'), null);
 });

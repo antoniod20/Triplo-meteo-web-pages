@@ -1616,6 +1616,19 @@ iframe[hidden],
   color: var(--md-on-secondary-container);
 }
 
+.consent-wide {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.consent-options {
+  margin-top: 12px;
+}
+
+.consent-options .toggle-container + .toggle-container {
+  margin-top: 8px;
+}
+
 .frame-blocked {
   position: absolute;
   inset: 0;
